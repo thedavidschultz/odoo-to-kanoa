@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_kanoa_process" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:process id="Process_kanoa_process" name="Kanoa MES Adapter - Process" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" name="Receive B2MML Process from Solace" zeebe:modelerTemplate="io.camunda.connectors.webhook.WebhookConnector.v1" zeebe:modelerTemplateVersion="16" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyBpZD0naWNvbicgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB3aWR0aD0nMTgnIGhlaWdodD0nMTgnIHZpZXdCb3g9JzAgMCAzMiAzMic+CiAgPGRlZnM+CiAgICA8c3R5bGU+LmNscy0xIHsgZmlsbDogbm9uZTsgfTwvc3R5bGU+CiAgPC9kZWZzPgogIDxwYXRoCiAgICBkPSdNMjQsMjZhMywzLDAsMSwwLTIuODE2NC00SDEzdjFhNSw1LDAsMSwxLTUtNVYxNmE3LDcsMCwxLDAsNi45Mjg3LDhoNi4yNTQ5QTIuOTkxNCwyLjk5MTQsMCwwLDAsMjQsMjZaJy8+CiAgPHBhdGgKICAgIGQ9J00yNCwxNmE3LjAyNCw3LjAyNCwwLDAsMC0yLjU3LjQ4NzNsLTMuMTY1Ni01LjUzOTVhMy4wNDY5LDMuMDQ2OSwwLDEsMC0xLjczMjYuOTk4NWw0LjExODksNy4yMDg1Ljg2ODYtLjQ5NzZhNS4wMDA2LDUuMDAwNiwwLDEsMS0xLjg1MSw2Ljg0MThMMTcuOTM3LDI2LjUwMUE3LjAwMDUsNy4wMDA1LDAsMSwwLDI0LDE2WicvPgogIDxwYXRoCiAgICBkPSdNOC41MzIsMjAuMDUzN2EzLjAzLDMuMDMsMCwxLDAsMS43MzI2Ljk5ODVDMTEuNzQsMTguNDcsMTMuODYsMTQuNzYwNywxMy44OSwxNC43MDhsLjQ5NzYtLjg2ODItLjg2NzctLjQ5N2E1LDUsMCwxLDEsNi44MTItMS44NDM4bDEuNzMxNSwxLjAwMmE3LjAwMDgsNy4wMDA4LDAsMSwwLTEwLjM0NjIsMi4wMzU2Yy0uNDU3Ljc0MjctMS4xMDIxLDEuODcxNi0yLjA3MzcsMy41NzI4WicvPgogIDxyZWN0IGlkPSdfVHJhbnNwYXJlbnRfUmVjdGFuZ2xlXycgZGF0YS1uYW1lPScmbHQ7VHJhbnNwYXJlbnQgUmVjdGFuZ2xlJmd0OycgY2xhc3M9J2Nscy0xJwogICAgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJy8+Cjwvc3ZnPg==">
+      <bpmn:extensionElements>
+        <zeebe:properties>
+          <zeebe:property name="inbound.type" value="io.camunda:webhook:1" />
+          <zeebe:property name="inbound.method" value="post" />
+          <zeebe:property name="inbound.context" value="b2mml-operationsschedule-process" />
+          <zeebe:property name="inbound.shouldValidateHmac" value="disabled" />
+          <zeebe:property name="inbound.auth.type" value="NONE" />
+          <zeebe:property name="activationCondition" value="=true" />
+          <zeebe:property name="consumeUnmatchedEvents" value="true" />
+          <zeebe:property name="synchronousResponse" value="false" />
+          <zeebe:property name="deduplicationModeManualFlag" value="false" />
+          <zeebe:property name="deduplicationMode" value="AUTO" />
+          <zeebe:property name="resultVariable" value="" />
+          <zeebe:property name="resultExpression" value="={b2mmlResult: request.body}" />
+        </zeebe:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_val2</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_validate_b2mml_process" name="Validate B2MML Process">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.amarach:json-schema-validate:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="{&#10;  &#34;type&#34;: &#34;object&#34;,&#10;  &#34;properties&#34;: {&#10;    &#34;ProcessOperationsSchedule&#34;: {&#10;      &#34;type&#34;: &#34;object&#34;,&#10;      &#34;properties&#34;: {&#10;        &#34;@releaseID&#34;: {&#10;          &#34;type&#34;: &#34;string&#34;,&#10;          &#34;minLength&#34;: 1&#10;        },&#10;        &#34;ApplicationArea&#34;: {&#10;          &#34;type&#34;: &#34;object&#34;,&#10;          &#34;properties&#34;: {&#10;            &#34;BODID&#34;: {&#10;              &#34;type&#34;: &#34;string&#34;,&#10;              &#34;pattern&#34;: &#34;^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$&#34;&#10;            },&#10;            &#34;CreationDateTime&#34;: {&#10;              &#34;type&#34;: &#34;string&#34;,&#10;              &#34;pattern&#34;: &#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$&#34;&#10;            }&#10;          },&#10;          &#34;required&#34;: [&#10;            &#34;BODID&#34;,&#10;            &#34;CreationDateTime&#34;&#10;          ]&#10;        },&#10;        &#34;DataArea&#34;: {&#10;          &#34;type&#34;: &#34;object&#34;,&#10;          &#34;properties&#34;: {&#10;            &#34;OperationsSchedule&#34;: {&#10;              &#34;type&#34;: &#34;array&#34;,&#10;              &#34;minItems&#34;: 1,&#10;              &#34;items&#34;: {&#10;                &#34;type&#34;: &#34;object&#34;,&#10;                &#34;properties&#34;: {&#10;                  &#34;ID&#34;: {&#10;                    &#34;type&#34;: &#34;string&#34;,&#10;                    &#34;minLength&#34;: 1&#10;                  },&#10;                  &#34;HierarchyScope&#34;: {&#10;                    &#34;type&#34;: &#34;object&#34;,&#10;                    &#34;properties&#34;: {&#10;                      &#34;EquipmentID&#34;: {&#10;                        &#34;type&#34;: &#34;string&#34;,&#10;                        &#34;minLength&#34;: 1&#10;                      },&#10;                      &#34;EquipmentLevel&#34;: {&#10;                        &#34;type&#34;: &#34;string&#34;,&#10;                        &#34;minLength&#34;: 1&#10;                      }&#10;                    },&#10;                    &#34;required&#34;: [&#10;                      &#34;EquipmentID&#34;,&#10;                      &#34;EquipmentLevel&#34;&#10;                    ]&#10;                  },&#10;                  &#34;OperationsRequest&#34;: {&#10;                    &#34;type&#34;: &#34;array&#34;,&#10;                    &#34;minItems&#34;: 1,&#10;                    &#34;items&#34;: {&#10;                      &#34;type&#34;: &#34;object&#34;,&#10;                      &#34;properties&#34;: {&#10;                        &#34;ID&#34;: {&#10;                          &#34;type&#34;: &#34;string&#34;,&#10;                          &#34;minLength&#34;: 1&#10;                        },&#10;                        &#34;StartTime&#34;: {&#10;                          &#34;type&#34;: &#34;string&#34;,&#10;                          &#34;pattern&#34;: &#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$&#34;&#10;                        },&#10;                        &#34;EndTime&#34;: {&#10;                          &#34;type&#34;: &#34;string&#34;,&#10;                          &#34;pattern&#34;: &#34;^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$&#34;&#10;                        },&#10;                        &#34;SegmentRequirement&#34;: {&#10;                          &#34;type&#34;: &#34;array&#34;,&#10;                          &#34;minItems&#34;: 1,&#10;                          &#34;items&#34;: {&#10;                            &#34;type&#34;: &#34;object&#34;,&#10;                            &#34;properties&#34;: {&#10;                              &#34;ID&#34;: {&#10;                                &#34;type&#34;: &#34;string&#34;,&#10;                                &#34;minLength&#34;: 1&#10;                              },&#10;                              &#34;ProcessSegmentID&#34;: {&#10;                                &#34;type&#34;: &#34;string&#34;,&#10;                                &#34;minLength&#34;: 1&#10;                              },&#10;                              &#34;OperationsDefinitionID&#34;: {&#10;                                &#34;type&#34;: &#34;string&#34;,&#10;                                &#34;minLength&#34;: 1&#10;                              },&#10;                              &#34;OperationsSegmentID&#34;: {&#10;                                &#34;type&#34;: &#34;string&#34;,&#10;                                &#34;minLength&#34;: 1&#10;                              },&#10;                              &#34;MaterialRequirement&#34;: {&#10;                                &#34;type&#34;: &#34;array&#34;,&#10;                                &#34;minItems&#34;: 1,&#10;                                &#34;items&#34;: {&#10;                                  &#34;type&#34;: &#34;object&#34;,&#10;                                  &#34;properties&#34;: {&#10;                                    &#34;ID&#34;: {&#10;                                      &#34;type&#34;: &#34;string&#34;,&#10;                                      &#34;minLength&#34;: 1&#10;                                    },&#10;                                    &#34;MaterialUse&#34;: {&#10;                                      &#34;type&#34;: &#34;string&#34;,&#10;                                      &#34;minLength&#34;: 1&#10;                                    },&#10;                                    &#34;MaterialDefinitionID&#34;: {&#10;                                      &#34;type&#34;: &#34;array&#34;,&#10;                                      &#34;minItems&#34;: 1,&#10;                                      &#34;items&#34;: {&#10;                                        &#34;type&#34;: &#34;string&#34;,&#10;                                        &#34;minLength&#34;: 1&#10;                                      }&#10;                                    },&#10;                                    &#34;Quantity&#34;: {&#10;                                      &#34;type&#34;: &#34;array&#34;,&#10;                                      &#34;minItems&#34;: 1,&#10;                                      &#34;items&#34;: {&#10;                                        &#34;type&#34;: &#34;object&#34;,&#10;                                        &#34;properties&#34;: {&#10;                                          &#34;QuantityString&#34;: {&#10;                                            &#34;type&#34;: &#34;string&#34;,&#10;                                            &#34;minLength&#34;: 1&#10;                                          },&#10;                                          &#34;UnitOfMeasure&#34;: {&#10;                                            &#34;type&#34;: &#34;string&#34;,&#10;                                            &#34;minLength&#34;: 1&#10;                                          }&#10;                                        },&#10;                                        &#34;required&#34;: [&#10;                                          &#34;QuantityString&#34;,&#10;                                          &#34;UnitOfMeasure&#34;&#10;                                        ]&#10;                                      }&#10;                                    }&#10;                                  },&#10;                                  &#34;required&#34;: [&#10;                                    &#34;ID&#34;,&#10;                                    &#34;MaterialUse&#34;,&#10;                                    &#34;MaterialDefinitionID&#34;,&#10;                                    &#34;Quantity&#34;&#10;                                  ]&#10;                                }&#10;                              }&#10;                            },&#10;                            &#34;required&#34;: [&#10;                              &#34;ID&#34;,&#10;                              &#34;ProcessSegmentID&#34;,&#10;                              &#34;OperationsDefinitionID&#34;,&#10;                              &#34;OperationsSegmentID&#34;,&#10;                              &#34;MaterialRequirement&#34;&#10;                            ]&#10;                          }&#10;                        }&#10;                      },&#10;                      &#34;required&#34;: [&#10;                        &#34;ID&#34;,&#10;                        &#34;StartTime&#34;,&#10;                        &#34;EndTime&#34;,&#10;                        &#34;SegmentRequirement&#34;&#10;                      ]&#10;                    }&#10;                  }&#10;                },&#10;                &#34;required&#34;: [&#10;                  &#34;ID&#34;,&#10;                  &#34;HierarchyScope&#34;,&#10;                  &#34;OperationsRequest&#34;&#10;                ]&#10;              }&#10;            }&#10;          },&#10;          &#34;required&#34;: [&#10;            &#34;OperationsSchedule&#34;&#10;          ]&#10;        }&#10;      },&#10;      &#34;required&#34;: [&#10;        &#34;ApplicationArea&#34;,&#10;        &#34;DataArea&#34;&#10;      ]&#10;    }&#10;  },&#10;  &#34;required&#34;: [&#10;    &#34;ProcessOperationsSchedule&#34;&#10;  ]&#10;}" target="schema" />
+          <zeebe:input source="=b2mmlResult" target="payload" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;SCHEMA_INVALID&#34; then bpmnError(&#34;SCHEMA_INVALID&#34;, error.message, {schemaErrors: [error.message]}) else null" />
+          <zeebe:header key="resultVariable" value="b2mmlSchemaResult" />
+          <zeebe:header key="resultExpression" value="=response" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start_val2</bpmn:incoming>
+      <bpmn:outgoing>Flow_val2_kan</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_19op6qa" name="Create Kanoa Work Order" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="12" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="http://kanoa.example.com:8088/system/webdev/_client_custom_mes/Odoo/ProcessOperationsSchedule" target="url" />
+          <zeebe:input source="={Content-Type: application/json}" target="headers" />
+          <zeebe:input source="=false" target="storeResponse" />
+          <zeebe:input source="=20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="=20" target="readTimeoutInSeconds" />
+          <zeebe:input source="=b2mmlResult" target="body" />
+          <zeebe:input source="=false" target="ignoreNullValues" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="elementTemplateVersion" value="12" />
+          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
+          <zeebe:header key="resultExpression" value="={mesResponse: response.body}" />
+          <zeebe:header key="retryBackoff" value="PT5S" />
+          <zeebe:header key="errorExpression" value="=if (error.code = &#34;400&#34; or error.code = &#34;404&#34; or error.code = &#34;409&#34; or error.code = &#34;500&#34;) and error.response.body.success != null then bpmnError(&#34;MES_REJECTED&#34;, error.message, {mesResponse: error.response.body}) else if job.retries &lt;= 1 then bpmnError(&#34;MES_REJECTED&#34;, error.message, {mesResponse: {success: false, description: &#34;Kanoa did not respond: &#34; + error.message}}) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_val2_kan</bpmn:incoming>
+      <bpmn:outgoing>Flow_kan_ack</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_08t65xq" name="Transform to B2MML Acknowledge" zeebe:modelerTemplate="io.amarach.connector.jsonata.JsonataConnectorFunction:1" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.amarach:jsonata-transform:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="(&#10;  $orig := original.ProcessOperationsSchedule;&#10;  $resp := mesResponse;&#10;  {&#10;    &#34;AcknowledgeOperationsSchedule&#34;: {&#10;      &#34;@releaseID&#34;: &#34;V0600&#34;,&#10;      &#34;ApplicationArea&#34;: {&#10;        &#34;BODID&#34;: $exists($resp.BODID) ? $resp.BODID : $orig.ApplicationArea.BODID,&#10;        &#34;CreationDateTime&#34;: $now()&#10;      },&#10;      &#34;DataArea&#34;: {&#10;        &#34;Acknowledge&#34;: {&#10;          &#34;OriginalApplicationArea&#34;: {&#10;            &#34;BODID&#34;: $orig.ApplicationArea.BODID,&#10;            &#34;CreationDateTime&#34;: $orig.ApplicationArea.CreationDateTime&#10;          },&#10;          &#34;ResponseCriteria&#34;: [&#10;            {&#10;              &#34;ResponseExpression&#34;: {&#10;                &#34;@actionCode&#34;: $resp.success ? &#34;Accepted&#34; : &#34;Rejected&#34;,&#10;                &#34;Description&#34;: $resp.description&#10;              }&#10;            }&#10;          ]&#10;        },&#10;        &#34;OperationsSchedule&#34;: $append([], $orig.DataArea.OperationsSchedule.(&#10;          {&#10;            &#34;ID&#34;: ID,&#10;            &#34;HierarchyScope&#34;: HierarchyScope,&#10;            &#34;OperationsRequest&#34;: $append([], OperationsRequest.(&#10;              {&#10;                &#34;ID&#34;: ID,&#10;                &#34;SegmentRequirement&#34;: $append([], SegmentRequirement.(&#10;                  {&#10;                    &#34;ID&#34;: ID,&#10;                    &#34;ProcessSegmentID&#34;: ProcessSegmentID,&#10;                    &#34;OperationsDefinitionID&#34;: OperationsDefinitionID,&#10;                    &#34;OperationsSegmentID&#34;: OperationsSegmentID,&#10;                    &#34;EquipmentRequirement&#34;: [],&#10;                    &#34;MaterialRequirement&#34;: [],&#10;                    &#34;PersonnelRequirement&#34;: [],&#10;                    &#34;PhysicalAssetRequirement&#34;: []&#10;                  }&#10;                ))&#10;              }&#10;            ))&#10;          }&#10;        ))&#10;      }&#10;    }&#10;  }&#10;)" target="expression" />
+          <zeebe:input source="={original: b2mmlResult, mesResponse: mesResponse}" target="payload" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultVariable" value="acknowledgeResult" />
+          <zeebe:header key="resultExpression" value="=response" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_kan_ack</bpmn:incoming>
+      <bpmn:incoming>Flow_mes_rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_ack_pub</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_13pyjvj" name="Publish B2MML Acknowledge" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="12" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="noAuth" target="authentication.type" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Acknowledge" target="url" />
+          <zeebe:input source="={Content-Type: application/json}" target="headers" />
+          <zeebe:input source="=false" target="storeResponse" />
+          <zeebe:input source="=20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="=20" target="readTimeoutInSeconds" />
+          <zeebe:input source="=acknowledgeResult" target="body" />
+          <zeebe:input source="=false" target="ignoreNullValues" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="elementTemplateVersion" value="12" />
+          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
+          <zeebe:header key="retryBackoff" value="PT0S" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ack_pub</bpmn:incoming>
+      <bpmn:incoming>Flow_defensive_to_pub</bpmn:incoming>
+      <bpmn:outgoing>Flow_pub_end2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_End" name="End">
+      <bpmn:incoming>Flow_pub_end2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_defensive_ack" name="Build minimal rejection Acknowledge">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.amarach:jsonata-transform:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="(&#10;  $orig := b2mmlResult.ProcessOperationsSchedule;&#10;  {&#10;    &#34;AcknowledgeOperationsSchedule&#34;: {&#10;      &#34;@releaseID&#34;: &#34;V0600&#34;,&#10;      &#34;ApplicationArea&#34;: {&#10;        &#34;BODID&#34;: $orig.ApplicationArea.BODID,&#10;        &#34;CreationDateTime&#34;: $now()&#10;      },&#10;      &#34;DataArea&#34;: {&#10;        &#34;Acknowledge&#34;: {&#10;          &#34;OriginalApplicationArea&#34;: {&#10;            &#34;BODID&#34;: $orig.ApplicationArea.BODID,&#10;            &#34;CreationDateTime&#34;: $orig.ApplicationArea.CreationDateTime&#10;          },&#10;          &#34;ResponseCriteria&#34;: [&#10;            {&#10;              &#34;ResponseExpression&#34;: {&#10;                &#34;@actionCode&#34;: &#34;Rejected&#34;,&#10;                &#34;Description&#34;: $join(schemaErrors, &#34;; &#34;)&#10;              }&#10;            }&#10;          ]&#10;        },&#10;        &#34;OperationsSchedule&#34;: $append([], $orig.DataArea.OperationsSchedule.{&#34;ID&#34;: ID, &#34;HierarchyScope&#34;: HierarchyScope})&#10;      }&#10;    }&#10;  }&#10;)" target="expression" />
+          <zeebe:input source="={b2mmlResult: b2mmlResult, schemaErrors: schemaErrors}" target="payload" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultVariable" value="acknowledgeResult" />
+          <zeebe:header key="resultExpression" value="=response" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_schema_rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_defensive_to_pub</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Event_schema_invalid_mes" name="Schema invalid" attachedToRef="Activity_validate_b2mml_process">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=schemaErrors" target="schemaErrors" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_schema_rejected</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Event_schema_invalid_mes_def" errorRef="Error_schema_invalid" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="Event_mes_rejected" name="MES rejected" attachedToRef="Activity_19op6qa">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=mesResponse" target="mesResponse" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_mes_rejected</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_mes_rejected" errorRef="Error_mes_rejected" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_start_val2" sourceRef="StartEvent_1" targetRef="Activity_validate_b2mml_process" />
+    <bpmn:sequenceFlow id="Flow_val2_kan" sourceRef="Activity_validate_b2mml_process" targetRef="Activity_19op6qa" />
+    <bpmn:sequenceFlow id="Flow_kan_ack" sourceRef="Activity_19op6qa" targetRef="Activity_08t65xq" />
+    <bpmn:sequenceFlow id="Flow_ack_pub" sourceRef="Activity_08t65xq" targetRef="Activity_13pyjvj" />
+    <bpmn:sequenceFlow id="Flow_pub_end2" sourceRef="Activity_13pyjvj" targetRef="Event_End" />
+    <bpmn:sequenceFlow id="Flow_mes_rejected" sourceRef="Event_mes_rejected" targetRef="Activity_08t65xq" />
+    <bpmn:sequenceFlow id="Flow_schema_rejected" sourceRef="Event_schema_invalid_mes" targetRef="Activity_defensive_ack" />
+    <bpmn:sequenceFlow id="Flow_defensive_to_pub" sourceRef="Activity_defensive_ack" targetRef="Activity_13pyjvj" />
+    <bpmn:textAnnotation id="TextAnnotation_1lu3msm">
+      <bpmn:text>Create Kanoa work order via Ignition WebDev. A 400, 404, 409 or 500 with a Kanoa JSON body is a rejection and is not retried. Any other failure is retried every 5 seconds; after the last retry the order is rejected with the error text.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_TextAnnotation_1lu3msm" associationDirection="None" sourceRef="Activity_19op6qa" targetRef="TextAnnotation_1lu3msm" />
+    <bpmn:textAnnotation id="TextAnnotation_15txdgv">
+      <bpmn:text>JSONata transform: Kanoa response to B2MML AcknowledgeOperationsSchedule</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_TextAnnotation_15txdgv" associationDirection="None" sourceRef="Activity_08t65xq" targetRef="TextAnnotation_15txdgv" />
+    <bpmn:textAnnotation id="TextAnnotation_1yc5m27">
+      <bpmn:text>Publish B2MML AcknowledgeOperationsSchedule to Solace</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_TextAnnotation_1yc5m27" associationDirection="None" sourceRef="Activity_13pyjvj" targetRef="TextAnnotation_1yc5m27" />
+    <bpmn:textAnnotation id="TextAnnotation_val2">
+      <bpmn:text>Validate inbound B2MML Process before calling Kanoa — avoids wasting a Kanoa call on a malformed message</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_TextAnnotation_val2" associationDirection="None" sourceRef="Activity_validate_b2mml_process" targetRef="TextAnnotation_val2" />
+    <bpmn:textAnnotation id="TextAnnotation_defensive">
+      <bpmn:text>Runs only when the B2MML message fails schema validation. Builds a rejection response from the BODID and work order IDs in the original message, with the schema errors as the description.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_TextAnnotation_defensive" associationDirection="None" sourceRef="Activity_defensive_ack" targetRef="TextAnnotation_defensive" />
+  </bpmn:process>
+  <bpmn:error id="Error_schema_invalid" name="Schema invalid" errorCode="SCHEMA_INVALID" />
+  <bpmn:error id="Error_mes_rejected" name="MES rejected" errorCode="MES_REJECTED" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_kanoa_process">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="182" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="160" y="268" width="81" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_validate_b2mml_process_di" bpmnElement="Activity_validate_b2mml_process">
+        <dc:Bounds x="300" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_19op6qa_di" bpmnElement="Activity_19op6qa">
+        <dc:Bounds x="610" y="210" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_defensive_ack_di" bpmnElement="Activity_defensive_ack">
+        <dc:Bounds x="350" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_13pyjvj_di" bpmnElement="Activity_13pyjvj">
+        <dc:Bounds x="1090" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_End_di" bpmnElement="Event_End">
+        <dc:Bounds x="1292" y="522" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1300" y="558" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_08t65xq_di" bpmnElement="Activity_08t65xq">
+        <dc:Bounds x="840" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_TextAnnotation_val2_di" bpmnElement="Association_TextAnnotation_val2">
+        <di:waypoint x="382" y="210" />
+        <di:waypoint x="408" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_TextAnnotation_defensive_di" bpmnElement="Association_TextAnnotation_defensive">
+        <di:waypoint x="440" y="500" />
+        <di:waypoint x="480" y="432" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_TextAnnotation_1lu3msm_di" bpmnElement="Association_TextAnnotation_1lu3msm">
+        <di:waypoint x="686" y="210" />
+        <di:waypoint x="702" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_TextAnnotation_1yc5m27_di" bpmnElement="Association_TextAnnotation_1yc5m27">
+        <di:waypoint x="1185" y="501" />
+        <di:waypoint x="1210" y="466" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_TextAnnotation_15txdgv_di" bpmnElement="Association_TextAnnotation_15txdgv">
+        <di:waypoint x="935" y="371" />
+        <di:waypoint x="960" y="336" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Event_mes_rejected_di" bpmnElement="Event_mes_rejected">
+        <dc:Bounds x="692" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="737.5" y="283" width="67" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_schema_invalid_mes_di" bpmnElement="Event_schema_invalid_mes">
+        <dc:Bounds x="382" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="427.5" y="283" width="75" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_start_val2_di" bpmnElement="Flow_start_val2">
+        <di:waypoint x="218" y="250" />
+        <di:waypoint x="300" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_val2_kan_di" bpmnElement="Flow_val2_kan">
+        <di:waypoint x="400" y="250" />
+        <di:waypoint x="610" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_kan_ack_di" bpmnElement="Flow_kan_ack">
+        <di:waypoint x="710" y="250" />
+        <di:waypoint x="890" y="250" />
+        <di:waypoint x="890" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ack_pub_di" bpmnElement="Flow_ack_pub">
+        <di:waypoint x="940" y="410" />
+        <di:waypoint x="1140" y="410" />
+        <di:waypoint x="1140" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_pub_end2_di" bpmnElement="Flow_pub_end2">
+        <di:waypoint x="1190" y="540" />
+        <di:waypoint x="1292" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_mes_rejected_di" bpmnElement="Flow_mes_rejected">
+        <di:waypoint x="710" y="308" />
+        <di:waypoint x="710" y="410" />
+        <di:waypoint x="840" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_schema_rejected_di" bpmnElement="Flow_schema_rejected">
+        <di:waypoint x="400" y="308" />
+        <di:waypoint x="400" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_defensive_to_pub_di" bpmnElement="Flow_defensive_to_pub">
+        <di:waypoint x="450" y="540" />
+        <di:waypoint x="1090" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_val2_di" bpmnElement="TextAnnotation_val2">
+        <dc:Bounds x="400" y="80" width="220" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_defensive_di" bpmnElement="TextAnnotation_defensive">
+        <dc:Bounds x="480" y="370" width="216" height="100" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1lu3msm_di" bpmnElement="TextAnnotation_1lu3msm">
+        <dc:Bounds x="690" y="80" width="220" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1yc5m27_di" bpmnElement="TextAnnotation_1yc5m27">
+        <dc:Bounds x="1210" y="410" width="220" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_15txdgv_di" bpmnElement="TextAnnotation_15txdgv">
+        <dc:Bounds x="960" y="280" width="220" height="60" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

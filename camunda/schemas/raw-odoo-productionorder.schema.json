@@ -1,0 +1,70 @@
+{
+  "type": "object",
+  "properties": {
+    "BODID": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "workOrders": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "odoo_id": {
+            "type": "integer"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date_planned_start": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+          },
+          "date_planned_finished": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+          },
+          "product_qty": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "bom_id": {
+            "type": "array",
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              }
+            ]
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "odoo_id",
+          "date_planned_start",
+          "date_planned_finished",
+          "product_qty",
+          "bom_id"
+        ]
+      }
+    }
+  },
+  "required": [
+    "BODID",
+    "workOrders"
+  ]
+}

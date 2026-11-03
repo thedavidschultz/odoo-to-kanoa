@@ -1,0 +1,79 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "JSONata Transform",
+  "id": "io.amarach.connector.jsonata.JsonataConnectorFunction:1",
+  "version": 1,
+  "description": "Evaluate a JSONata expression against an input payload. Generic and reusable - the expression is written per element, not baked into the connector.",
+  "category": {
+    "id": "connectors",
+    "name": "Connectors"
+  },
+  "appliesTo": [
+    "bpmn:Task"
+  ],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "groups": [
+    { "id": "input", "label": "Transform" },
+    { "id": "output", "label": "Output Mapping" }
+  ],
+  "properties": [
+    {
+      "type": "Hidden",
+      "value": "io.amarach:jsonata-transform:1",
+      "binding": {
+        "type": "zeebe:taskDefinition:type"
+      }
+    },
+    {
+      "label": "JSONata Expression",
+      "description": "The JSONata expression to evaluate. Paste the expression text directly - this is NOT a FEEL expression, it's passed as a literal string to the connector, which evaluates it internally.",
+      "group": "input",
+      "type": "Text",
+      "feel": "static",
+      "constraints": {
+        "notEmpty": true
+      },
+      "binding": {
+        "type": "zeebe:input",
+        "name": "expression"
+      }
+    },
+    {
+      "label": "Input Payload",
+      "description": "FEEL expression resolving to the object the JSONata expression will be evaluated against, e.g. =odooPayload",
+      "group": "input",
+      "type": "String",
+      "feel": "required",
+      "constraints": {
+        "notEmpty": true
+      },
+      "binding": {
+        "type": "zeebe:input",
+        "name": "payload"
+      }
+    },
+    {
+      "label": "Result Variable",
+      "description": "Name of the process variable to store the transform's output in.",
+      "group": "output",
+      "type": "String",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "resultVariable"
+      }
+    },
+    {
+      "label": "Result Expression",
+      "description": "FEEL expression to shape the transform's output into process variables, e.g. ={b2mml: response}",
+      "group": "output",
+      "type": "String",
+      "feel": "required",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "resultExpression"
+      }
+    }
+  ]
+}

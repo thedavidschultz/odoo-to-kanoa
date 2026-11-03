@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.amarach.connector</groupId>
+  <artifactId>jsonata-transform-connector</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+
+  <name>JSONata Transform Connector</name>
+  <description>
+    Generic, reusable outbound connector for Camunda 8. Evaluates a
+    JSONata expression (pasted by the modeler at design time) against
+    an input payload (a FEEL expression resolving to a process
+    variable). Data-contract-agnostic - the same connector serves any
+    process; the expression is what varies per data contract, not the
+    connector code.
+  </description>
+
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Must match the minor version of the Connector Runtime (8.8.x). -->
+    <version.connectors>8.8.4</version.connectors>
+
+    <version.jsonata>0.9.9</version.jsonata>
+  </properties>
+
+  <dependencies>
+    <!--
+      provided: the Connector Runtime supplies this at execution time.
+      Do NOT let the shade plugin bundle this - it would create
+      classpath conflicts with the runtime's own copy.
+    -->
+    <dependency>
+      <groupId>io.camunda.connector</groupId>
+      <artifactId>connector-core</artifactId>
+      <version>${version.connectors}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- The actual JSONata engine - this one DOES get bundled -->
+    <dependency>
+      <groupId>com.dashjoin</groupId>
+      <artifactId>jsonata</artifactId>
+      <version>${version.jsonata}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>${project.artifactId}-${project.version}</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

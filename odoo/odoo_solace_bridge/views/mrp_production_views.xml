@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_solace_sync_status" model="ir.ui.view">
+        <field name="name">mrp.production.form.solace.sync.status</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Anchors on the state statusbar in the form header. -->
+            <xpath expr="//header//field[@name='state']" position="before">
+                <field name="solace_sync_status"
+                       widget="badge"
+                       decoration-success="solace_sync_status in ('create_success', 'change_success', 'cancel_success')"
+                       decoration-danger="solace_sync_status in ('create_failure', 'change_failure', 'cancel_failure')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

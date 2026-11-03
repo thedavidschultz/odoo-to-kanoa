@@ -1,0 +1,92 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "JSON Schema Validate",
+  "id": "io.amarach.connector.schema.JsonSchemaValidateConnectorFunction:1",
+  "version": 1,
+  "description": "Validate a payload against a JSON Schema. Raises the SCHEMA_INVALID error, with the violations in its message, when the payload does not conform.",
+  "category": {
+    "id": "connectors",
+    "name": "Connectors"
+  },
+  "appliesTo": [
+    "bpmn:Task"
+  ],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "groups": [
+    { "id": "input", "label": "Validation" },
+    { "id": "output", "label": "Output Mapping" },
+    { "id": "errors", "label": "Error Handling" }
+  ],
+  "properties": [
+    {
+      "type": "Hidden",
+      "value": "io.amarach:json-schema-validate:1",
+      "binding": {
+        "type": "zeebe:taskDefinition:type"
+      }
+    },
+    {
+      "label": "JSON Schema",
+      "description": "The JSON Schema as literal JSON text. This is not a FEEL expression.",
+      "group": "input",
+      "type": "Text",
+      "feel": "static",
+      "constraints": {
+        "notEmpty": true
+      },
+      "binding": {
+        "type": "zeebe:input",
+        "name": "schema"
+      }
+    },
+    {
+      "label": "Payload",
+      "description": "FEEL expression resolving to the document to validate, e.g. =odooPayload",
+      "group": "input",
+      "type": "String",
+      "feel": "required",
+      "constraints": {
+        "notEmpty": true
+      },
+      "binding": {
+        "type": "zeebe:input",
+        "name": "payload"
+      }
+    },
+    {
+      "label": "Result Variable",
+      "description": "Name of the process variable that receives the result.",
+      "group": "output",
+      "type": "String",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "resultVariable"
+      }
+    },
+    {
+      "label": "Result Expression",
+      "description": "FEEL expression that shapes the result into process variables.",
+      "group": "output",
+      "type": "String",
+      "feel": "required",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "resultExpression"
+      }
+    },
+    {
+      "label": "Error Expression",
+      "description": "Turns the connector error into a BPMN error that a boundary event can catch. The default catches SCHEMA_INVALID and exposes the violations as schemaErrors.",
+      "group": "errors",
+      "type": "String",
+      "feel": "required",
+      "value": "=if error.code = \"SCHEMA_INVALID\" then bpmnError(\"SCHEMA_INVALID\", error.message, {schemaErrors: [error.message]}) else null",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "errorExpression"
+      }
+    }
+  ]
+}

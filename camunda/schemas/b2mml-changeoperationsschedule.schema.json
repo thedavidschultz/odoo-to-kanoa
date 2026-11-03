@@ -1,0 +1,192 @@
+{
+  "type": "object",
+  "properties": {
+    "ChangeOperationsSchedule": {
+      "type": "object",
+      "properties": {
+        "@releaseID": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ApplicationArea": {
+          "type": "object",
+          "properties": {
+            "BODID": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "CreationDateTime": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"
+            }
+          },
+          "required": [
+            "BODID",
+            "CreationDateTime"
+          ]
+        },
+        "DataArea": {
+          "type": "object",
+          "properties": {
+            "OperationsSchedule": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "HierarchyScope": {
+                    "type": "object",
+                    "properties": {
+                      "EquipmentID": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "EquipmentLevel": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "EquipmentID",
+                      "EquipmentLevel"
+                    ]
+                  },
+                  "OperationsRequest": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ID": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "StartTime": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"
+                        },
+                        "EndTime": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"
+                        },
+                        "SegmentRequirement": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "ID": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "ProcessSegmentID": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "OperationsDefinitionID": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "OperationsSegmentID": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "MaterialRequirement": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "ID": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "MaterialUse": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "MaterialDefinitionID": {
+                                      "type": "array",
+                                      "minItems": 1,
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    },
+                                    "Quantity": {
+                                      "type": "array",
+                                      "minItems": 1,
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "QuantityString": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "UnitOfMeasure": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "QuantityString",
+                                          "UnitOfMeasure"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "ID",
+                                    "MaterialUse",
+                                    "MaterialDefinitionID",
+                                    "Quantity"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "ID",
+                              "ProcessSegmentID",
+                              "OperationsDefinitionID",
+                              "OperationsSegmentID",
+                              "MaterialRequirement"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "ID",
+                        "StartTime",
+                        "EndTime",
+                        "SegmentRequirement"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "ID",
+                  "HierarchyScope",
+                  "OperationsRequest"
+                ]
+              }
+            }
+          },
+          "required": [
+            "OperationsSchedule"
+          ]
+        }
+      },
+      "required": [
+        "ApplicationArea",
+        "DataArea"
+      ]
+    }
+  },
+  "required": [
+    "ChangeOperationsSchedule"
+  ]
+}
