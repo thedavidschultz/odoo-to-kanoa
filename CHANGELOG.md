@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Data contracts: `docs/contracts/OperationsSchedule.plantuml`, a sequence diagram of Process, Change and
+  Cancel (contracts 1xx, 2xx and 3xx) with every endpoint, payload, HTTP status and error message.
+
 ## 1.0.0
 
 First public release.

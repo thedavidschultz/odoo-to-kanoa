@@ -90,6 +90,7 @@ The full walk-through is in [docs/](docs/01-architecture.md); in outline:
 | Path | Contents |
 |------|----------|
 | `docs/` | The tutorial chapters. Start with [01-architecture](docs/01-architecture.md). |
+| `docs/contracts/` | The data contracts as a PlantUML sequence diagram: every endpoint, payload and error message. |
 | `odoo/` | `odoo_solace_bridge`, the Odoo 16 Community addon that publishes events and records results. |
 | `solace/` | `create_queues.py` and `create_rdps.py` create the queues and the REST Delivery Points that feed Camunda; `export_config.py` exports them from a working broker. |
 | `camunda/bpmn/` | Nine BPMN processes: `inbound/`, `kanoa/` and `outbound/` adapters. |
@@ -112,7 +113,7 @@ The full walk-through is in [docs/](docs/01-architecture.md); in outline:
 10. [Running and testing](docs/10-testing.md)
 11. [Properties, limits and extensions](docs/11-limits-and-extensions.md)
 
-Also: [glossary](docs/glossary.md), [changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
+Also: [data contracts](docs/contracts/README.md), [glossary](docs/glossary.md), [changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md) and
 [security notes](SECURITY.md).
 
 ## Credentials used in this tutorial
