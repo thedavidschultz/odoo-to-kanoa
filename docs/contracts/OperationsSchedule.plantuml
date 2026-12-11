@@ -10,14 +10,14 @@ participant "Solace" as S
 participant "Camunda" as C
 participant "Kanoa (MES)" as M
 
-note over of E, M
+hnote over E, M
 <b>Conventions</b>
 Hosts are generic; replace them with your own. Timestamps are UTC.
 Contracts 1xx are Process (Acknowledge), 2xx are Change (Respond), 3xx are Cancel (Confirm).
 Each request is a B2MML OperationsSchedule transaction addressed by the ISA-95 hierarchy scope ASW/Southpark/Production.
 Camunda hosts one process per arrow that lands on it: the Odoo inbound adapter, the Kanoa adapter and the Odoo outbound adapter.
 Every call between systems is HTTP POST with a JSON body.
-end note
+end hnote
 
 ==Process Operations Schedule (release a Manufacturing Order)==
 autonumber 100
