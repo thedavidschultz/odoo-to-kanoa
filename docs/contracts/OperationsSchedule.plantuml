@@ -1,0 +1,1102 @@
+@startuml Operations Schedule Data Contracts
+title "Operations Schedule: Odoo to Kanoa data contracts"
+
+skinparam maxMessageSize 200
+skinparam noteFontSize 11
+
+actor "User" as U
+participant "Odoo (ERP)" as E
+participant "Solace" as S
+participant "Camunda" as C
+participant "Kanoa (MES)" as M
+
+hnote over E, M
+<b>Conventions</b>
+Hosts are generic; replace them with your own. Timestamps are UTC.
+Contracts 1xx are Process (Acknowledge), 2xx are Change (Respond), 3xx are Cancel (Confirm).
+Each request is a B2MML OperationsSchedule transaction addressed by the ISA-95 hierarchy scope ASW/Southpark/Production.
+Camunda hosts one process per arrow that lands on it: the Odoo inbound adapter, the Kanoa adapter and the Odoo outbound adapter.
+Every call between systems is HTTP POST with a JSON body.
+end hnote
+
+==Process Operations Schedule (release a Manufacturing Order)==
+autonumber 100
+U -> E: Navigate to Manufacturing
+U -> E: Select New
+U -> E: Enter Details
+U -> E: Confirm Manufacturing Order
+E -> S: Publish Add event
+note left of E
+<b>Contract 101:</b>
+    Odoo module (odoo_solace_bridge) to Solace REST messaging, after the save succeeds.
+    url = "http://solace.example.com:9000/Odoo/v1/Manufacturing/ProductionOrder/Add"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+      "workOrders": [
+        {
+          "id": "WH/MO/00057",
+          "odoo_id": 57,
+          "display_name": "WH/MO/00057",
+          "date_planned_start": "2026-01-01 08:00:00",
+          "date_planned_finished": "2026-01-01 16:00:00",
+          "product_qty": 10.0,
+          "bom_id": [
+            12,
+            "Widget"
+          ],
+          "state": "confirmed"
+        }
+      ]
+    }
+    Field notes:
+    BODID: new UUID for this event
+    id: Manufacturing Order name, odoo_id: Odoo record id
+    date_planned_start and date_planned_finished: UTC, as Odoo stores them
+    bom_id: [id, name]; the name is the material
+    Response: HTTP 200 when Solace accepts the message.
+end note
+S -> E: Return Response
+alt Solace unreachable, times out (5 s) or answers non-2xx
+    E -> E: Save is kept; the event is not sent
+    E -> E: Badge Create Failure, note on the order, notification to followers
+note left of E
+<b>Odoo message (chatter note and notification):</b>
+    Could not publish the Add event to Solace (the connection timed out). The Manufacturing Order was not sent to the MES.
+    The reason is one of: the connection timed out, the connection failed, or the HTTP error text.
+end note
+end
+S -> C: Deliver Add event (REST Delivery Point)
+note right of C
+<b>Contract 102:</b>
+    Solace RDP to Camunda inbound webhook (process %s, Odoo inbound adapter).
+    url = "http://camunda.example.com:8086/inbound/odoo-operationsschedule-process"
+    method = POST
+    body = the Contract 101 body, unchanged
+    Response: HTTP 200 once the process instance is created; the message then leaves the queue.
+    Any 4xx or 5xx: the RDP waits 3 s and delivers again, without limit.
+    Delivery is at least once.
+end note
+C -> C: Validate Odoo payload against the raw schema
+alt Schema invalid
+    C -> E: Notify Odoo: invalid payload
+note left of C
+<b>Contract 103:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result",
+          [
+            [
+              57
+            ],
+            "create_failure",
+            "Received an invalid Odoo payload: <schema errors, joined with \"; \">"
+          ]
+        ]
+      }
+    }
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+end note
+    E -> E: Badge Create Failure, note on the order, notification to followers
+end
+C -> C: Transform to B2MML Process (JSONata)
+C -> S: Publish B2MML Process
+note right of C
+<b>Contract 104:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Process"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "ProcessOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "CreationDateTime": "2026-01-01T08:00:00Z",
+          "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11"
+        },
+        "DataArea": {
+          "Process": {},
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              },
+              "OperationsRequest": [
+                {
+                  "ID": "WH/MO/00057.WH/MO/00057",
+                  "StartTime": "2026-01-01T08:00:00Z",
+                  "EndTime": "2026-01-01T16:00:00Z",
+                  "SegmentRequirement": [
+                    {
+                      "ID": "WH/MO/00057.WH/MO/00057",
+                      "ProcessSegmentID": "-1",
+                      "OperationsDefinitionID": "-1",
+                      "OperationsSegmentID": "-1",
+                      "MaterialRequirement": [
+                        {
+                          "ID": "WH/MO/00057.WH/MO/00057.Widget.Produced",
+                          "MaterialDefinitionID": [
+                            "Widget"
+                          ],
+                          "Quantity": [
+                            {
+                              "QuantityString": "10.0",
+                              "UnitOfMeasure": "EA"
+                            }
+                          ],
+                          "MaterialUse": "Produced"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    Field notes:
+    HierarchyScope: ISA-95 address, Enterprise ASW, Site Southpark, Area Production
+    StartTime and EndTime: ISO 8601, UTC
+    Quantity: QuantityString is a string; UnitOfMeasure is fixed to EA
+    Response: HTTP 200 when Solace accepts the message.
+    Retries: 3 attempts, 3 s apart.
+end note
+alt Solace unreachable after the last attempt
+    C -> E: Notify Odoo: Solace unavailable
+note left of C
+<b>Contract 105:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts (same call as Contract 103).
+    args = [[57], "create_failure", "Could not publish the B2MML Process message to Solace: <error text>"]
+end note
+    E -> E: Badge Create Failure, note on the order, notification to followers
+end
+S -> C: Deliver B2MML Process (REST Delivery Point)
+note right of C
+<b>Contract 106:</b>
+    Solace RDP to Camunda inbound webhook (process Process, Kanoa adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-process"
+    method = POST
+    body = the Contract 104 body, unchanged
+    Response and retry rules as Contract 102.
+end note
+C -> C: Validate B2MML Process against its schema
+alt Schema invalid
+    C -> C: Build a minimal rejected Acknowledge from the request's BODID and order IDs
+note right of C
+<b>Rejection description:</b>
+    the schema errors, joined with "; "
+    The Acknowledge is published as Contract 108 with @actionCode Rejected; the MES is not called.
+end note
+else Schema valid
+    C -> M: Create work order in Kanoa
+note left of C
+<b>Contract 107:</b>
+    Camunda to Kanoa (Ignition WebDev).
+    url = "http://kanoa.example.com:8088/system/webdev/_client_custom_mes/Odoo/ProcessOperationsSchedule"
+    method = POST
+    headers = Content-Type: application/json
+    body = the Contract 104 body, unchanged
+    Kanoa: Creates the production order: status Released, mode Production, source ERP, no asset.
+    Response 200:
+    {
+      "statusCode": 200,
+      "success": true,
+      "description": "Work order WH/MO/00057 created successfully",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Response on a business error (HTTP status = statusCode):
+    {
+      "statusCode": 409,
+      "success": false,
+      "description": "Work order WH/MO/00057 already exists in Kanoa",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Error responses (statusCode and description):
+    |= HTTP |= description |
+    | 400 | Invalid payload structure: <python error> |
+    | 400 | Material Widget does not exist in Kanoa |
+    | 400 | Unit of measure units does not exist in Kanoa |
+    | 400 | Invalid due date format: <python error> |
+    | 400 | Due date cannot be empty |
+    | 400 | Invalid quantity value: <python error> |
+    | 400 | Quantity cannot be 0 or empty |
+    | 409 | Work order WH/MO/00057 already exists in Kanoa |
+    | 500 | Work order lookup failed: <python error> |
+    | 500 | Material lookup failed: <python error> |
+    | 500 | Unit of measure lookup failed: <python error> |
+    | 500 | Work order creation failed: <python error> |
+    A response with a JSON body and one of these status codes is a rejection and is not retried.
+    Anything else (no answer, timeout, 501 when the endpoint is disabled, a gateway error) is retried:
+    3 attempts, 5 s apart. After the last attempt the order is rejected with the description
+    Kanoa did not respond: <error text>
+    Examples of the error text: Not Implemented (endpoint disabled, about 10 s),
+    An error occurred while executing the request, or the connection was aborted (gateway stopped, about 12 s;
+    network down, about 1 minute).
+end note
+    M -> C: Return Response
+end
+C -> S: Publish B2MML Acknowledge
+note right of C
+<b>Contract 108:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Acknowledge"
+    method = POST
+    headers = Content-Type: application/json
+    body (accepted) =
+    {
+      "AcknowledgeOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+          "CreationDateTime": "2026-01-01T08:00:00Z"
+        },
+        "DataArea": {
+          "Acknowledge": {
+            "OriginalApplicationArea": {
+              "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+              "CreationDateTime": "2026-01-01T08:00:00Z"
+            },
+            "ResponseCriteria": [
+              {
+                "ResponseExpression": {
+                  "@actionCode": "Accepted",
+                  "Description": "Work order WH/MO/00057 created successfully"
+                }
+              }
+            ]
+          },
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              },
+              "OperationsRequest": [
+                {
+                  "ID": "WH/MO/00057.WH/MO/00057",
+                  "SegmentRequirement": [
+                    {
+                      "ID": "WH/MO/00057.WH/MO/00057",
+                      "ProcessSegmentID": "-1",
+                      "OperationsDefinitionID": "-1",
+                      "OperationsSegmentID": "-1",
+                      "EquipmentRequirement": [],
+                      "MaterialRequirement": [],
+                      "PersonnelRequirement": [],
+                      "PhysicalAssetRequirement": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    body (rejected): the same, with @actionCode Rejected and Description set to the MES description,
+    for example "Work order WH/MO/00057 already exists in Kanoa".
+    ApplicationArea.BODID is the MES's BODID, or the request's BODID when the MES gave none.
+    OriginalApplicationArea carries the request's BODID and CreationDateTime so the receiver can correlate.
+    Retries: 3 attempts.
+end note
+S -> C: Deliver B2MML Acknowledge (REST Delivery Point)
+note right of C
+<b>Contract 109:</b>
+    Solace RDP to Camunda inbound webhook (process Acknowledge, Odoo outbound adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-acknowledge"
+    method = POST
+    body = the Contract 108 body, unchanged
+end note
+C -> C: Validate B2MML Acknowledge against its schema
+alt Schema invalid
+    C -> E: Notify Odoo of invalid Acknowledge
+note left of C
+<b>Contract 110:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    args = ["WH/MO/00057", "create_failure", "Received an invalid B2MML Acknowledge: <schema errors, joined with \"; \">"]
+    method = solace_sync_result_by_name
+end note
+else Schema valid
+    C -> E: Write sync result to Odoo
+note left of C
+<b>Contract 111:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body (accepted) =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result_by_name",
+          [
+            "WH/MO/00057",
+            "create_success",
+            false
+          ]
+        ]
+      }
+    }
+    body (rejected): args = ["WH/MO/00057", "create_failure", "Work order WH/MO/00057 already exists in Kanoa"]
+    The status comes from ResponseExpression.@actionCode; the message is its Description.
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+    result is false when no order has that name.
+end note
+    E -> C: Return Response
+end
+alt Rejected or failed
+    E -> E: Badge Create Failure (red)
+    E -> E: Note with the message on the order's chatter
+    E -> E: Notification to the order's followers
+note left of E
+<b>What the user sees:</b>
+    Badge: Create Failure
+    Note and notification: the Description, for example "Work order WH/MO/00057 already exists in Kanoa"
+end note
+else Accepted
+    E -> E: Badge Create Success (green)
+end
+
+==Change Operations Schedule (modify a released Manufacturing Order)==
+autonumber 200
+U -> E: Navigate to Manufacturing
+U -> E: Select Manufacturing Order
+U -> E: Change quantity or planned dates
+E -> S: Publish Update event
+note left of E
+<b>Contract 201:</b>
+    Odoo module (odoo_solace_bridge) to Solace REST messaging, after the save succeeds.
+    url = "http://solace.example.com:9000/Odoo/v1/Manufacturing/ProductionOrder/Update"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+      "workOrders": [
+        {
+          "id": "WH/MO/00057",
+          "odoo_id": 57,
+          "display_name": "WH/MO/00057",
+          "date_planned_start": "2026-01-01 08:00:00",
+          "date_planned_finished": "2026-01-01 16:00:00",
+          "product_qty": 10.0,
+          "bom_id": [
+            12,
+            "Widget"
+          ],
+          "state": "confirmed"
+        }
+      ]
+    }
+    Field notes:
+    BODID: new UUID for this event
+    id: Manufacturing Order name, odoo_id: Odoo record id
+    date_planned_start and date_planned_finished: UTC, as Odoo stores them
+    bom_id: [id, name]; the name is the material
+    Response: HTTP 200 when Solace accepts the message.
+end note
+S -> E: Return Response
+alt Solace unreachable, times out (5 s) or answers non-2xx
+    E -> E: Save is kept; the event is not sent
+    E -> E: Badge Change Failure, note on the order, notification to followers
+note left of E
+<b>Odoo message (chatter note and notification):</b>
+    Could not publish the Update event to Solace (the connection timed out). The Manufacturing Order was not sent to the MES.
+    The reason is one of: the connection timed out, the connection failed, or the HTTP error text.
+end note
+end
+S -> C: Deliver Update event (REST Delivery Point)
+note right of C
+<b>Contract 202:</b>
+    Solace RDP to Camunda inbound webhook (process %s, Odoo inbound adapter).
+    url = "http://camunda.example.com:8086/inbound/odoo-operationsschedule-change"
+    method = POST
+    body = the Contract 201 body, unchanged
+    Response: HTTP 200 once the process instance is created; the message then leaves the queue.
+    Any 4xx or 5xx: the RDP waits 3 s and delivers again, without limit.
+    Delivery is at least once.
+end note
+C -> C: Validate Odoo payload against the raw schema
+alt Schema invalid
+    C -> E: Notify Odoo: invalid payload
+note left of C
+<b>Contract 203:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result",
+          [
+            [
+              57
+            ],
+            "change_failure",
+            "Received an invalid Odoo payload: <schema errors, joined with \"; \">"
+          ]
+        ]
+      }
+    }
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+end note
+    E -> E: Badge Change Failure, note on the order, notification to followers
+end
+C -> C: Transform to B2MML Change (JSONata)
+C -> S: Publish B2MML Change
+note right of C
+<b>Contract 204:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Change"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "ChangeOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "CreationDateTime": "2026-01-01T08:00:00Z",
+          "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11"
+        },
+        "DataArea": {
+          "Change": {},
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              },
+              "OperationsRequest": [
+                {
+                  "ID": "WH/MO/00057.WH/MO/00057",
+                  "StartTime": "2026-01-01T08:00:00Z",
+                  "EndTime": "2026-01-01T16:00:00Z",
+                  "SegmentRequirement": [
+                    {
+                      "ID": "WH/MO/00057.WH/MO/00057",
+                      "ProcessSegmentID": "-1",
+                      "OperationsDefinitionID": "-1",
+                      "OperationsSegmentID": "-1",
+                      "MaterialRequirement": [
+                        {
+                          "ID": "WH/MO/00057.WH/MO/00057.Widget.Produced",
+                          "MaterialDefinitionID": [
+                            "Widget"
+                          ],
+                          "Quantity": [
+                            {
+                              "QuantityString": "10.0",
+                              "UnitOfMeasure": "EA"
+                            }
+                          ],
+                          "MaterialUse": "Produced"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    Field notes:
+    HierarchyScope: ISA-95 address, Enterprise ASW, Site Southpark, Area Production
+    StartTime and EndTime: ISO 8601, UTC
+    Quantity: QuantityString is a string; UnitOfMeasure is fixed to EA
+    Response: HTTP 200 when Solace accepts the message.
+    Retries: 3 attempts, 3 s apart.
+end note
+alt Solace unreachable after the last attempt
+    C -> E: Notify Odoo: Solace unavailable
+note left of C
+<b>Contract 205:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts (same call as Contract 203).
+    args = [[57], "change_failure", "Could not publish the B2MML Change message to Solace: <error text>"]
+end note
+    E -> E: Badge Change Failure, note on the order, notification to followers
+end
+S -> C: Deliver B2MML Change (REST Delivery Point)
+note right of C
+<b>Contract 206:</b>
+    Solace RDP to Camunda inbound webhook (process Change, Kanoa adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-change"
+    method = POST
+    body = the Contract 204 body, unchanged
+    Response and retry rules as Contract 202.
+end note
+C -> C: Validate B2MML Change against its schema
+alt Schema invalid
+    C -> C: Build a minimal rejected Respond from the request's BODID and order IDs
+note right of C
+<b>Rejection description:</b>
+    the schema errors, joined with "; "
+    The Respond is published as Contract 208 with @actionCode Rejected; the MES is not called.
+end note
+else Schema valid
+    C -> M: Update work order in Kanoa
+note left of C
+<b>Contract 207:</b>
+    Camunda to Kanoa (Ignition WebDev).
+    url = "http://kanoa.example.com:8088/system/webdev/_client_custom_mes/Odoo/ChangeOperationsSchedule"
+    method = POST
+    headers = Content-Type: application/json
+    body = the Contract 204 body, unchanged
+    Kanoa: Updates the quantity and due date on the existing production order. The rest of the record is kept.
+    Response 200:
+    {
+      "statusCode": 200,
+      "success": true,
+      "description": "Work order WH/MO/00057 changed successfully",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Response on a business error (HTTP status = statusCode):
+    {
+      "statusCode": 404,
+      "success": false,
+      "description": "Work order WH/MO/00057 does not exist in Kanoa",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Error responses (statusCode and description):
+    |= HTTP |= description |
+    | 400 | Invalid payload structure: <python error> |
+    | 400 | Material Widget does not exist in Kanoa |
+    | 400 | Unit of measure units does not exist in Kanoa |
+    | 400 | Invalid due date format: <python error> |
+    | 400 | Due date cannot be empty |
+    | 400 | Invalid quantity value: <python error> |
+    | 400 | Quantity cannot be 0 or empty |
+    | 404 | Work order WH/MO/00057 does not exist in Kanoa |
+    | 500 | Work order lookup failed: <python error> |
+    | 500 | Material lookup failed: <python error> |
+    | 500 | Unit of measure lookup failed: <python error> |
+    | 500 | Work order update failed: <python error> |
+    A response with a JSON body and one of these status codes is a rejection and is not retried.
+    Anything else (no answer, timeout, 501 when the endpoint is disabled, a gateway error) is retried:
+    3 attempts, 5 s apart. After the last attempt the order is rejected with the description
+    Kanoa did not respond: <error text>
+    Examples of the error text: Not Implemented (endpoint disabled, about 10 s),
+    An error occurred while executing the request, or the connection was aborted (gateway stopped, about 12 s;
+    network down, about 1 minute).
+end note
+    M -> C: Return Response
+end
+C -> S: Publish B2MML Respond
+note right of C
+<b>Contract 208:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Respond"
+    method = POST
+    headers = Content-Type: application/json
+    body (accepted) =
+    {
+      "RespondOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+          "CreationDateTime": "2026-01-01T08:00:00Z"
+        },
+        "DataArea": {
+          "Respond": {
+            "OriginalApplicationArea": {
+              "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+              "CreationDateTime": "2026-01-01T08:00:00Z"
+            },
+            "ResponseCriteria": [
+              {
+                "ResponseExpression": {
+                  "@actionCode": "Accepted",
+                  "Description": "Work order WH/MO/00057 changed successfully"
+                }
+              }
+            ]
+          },
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              },
+              "OperationsRequest": [
+                {
+                  "ID": "WH/MO/00057.WH/MO/00057",
+                  "SegmentRequirement": [
+                    {
+                      "ID": "WH/MO/00057.WH/MO/00057",
+                      "ProcessSegmentID": "-1",
+                      "OperationsDefinitionID": "-1",
+                      "OperationsSegmentID": "-1",
+                      "EquipmentRequirement": [],
+                      "MaterialRequirement": [],
+                      "PersonnelRequirement": [],
+                      "PhysicalAssetRequirement": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    body (rejected): the same, with @actionCode Rejected and Description set to the MES description,
+    for example "Work order WH/MO/00057 does not exist in Kanoa".
+    ApplicationArea.BODID is the MES's BODID, or the request's BODID when the MES gave none.
+    OriginalApplicationArea carries the request's BODID and CreationDateTime so the receiver can correlate.
+    Retries: 3 attempts.
+end note
+S -> C: Deliver B2MML Respond (REST Delivery Point)
+note right of C
+<b>Contract 209:</b>
+    Solace RDP to Camunda inbound webhook (process Respond, Odoo outbound adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-respond"
+    method = POST
+    body = the Contract 208 body, unchanged
+end note
+C -> C: Validate B2MML Respond against its schema
+alt Schema invalid
+    C -> E: Notify Odoo of invalid Respond
+note left of C
+<b>Contract 210:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    args = ["WH/MO/00057", "change_failure", "Received an invalid B2MML Respond: <schema errors, joined with \"; \">"]
+    method = solace_sync_result_by_name
+end note
+else Schema valid
+    C -> E: Write sync result to Odoo
+note left of C
+<b>Contract 211:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body (accepted) =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result_by_name",
+          [
+            "WH/MO/00057",
+            "change_success",
+            false
+          ]
+        ]
+      }
+    }
+    body (rejected): args = ["WH/MO/00057", "change_failure", "Work order WH/MO/00057 does not exist in Kanoa"]
+    The status comes from ResponseExpression.@actionCode; the message is its Description.
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+    result is false when no order has that name.
+end note
+    E -> C: Return Response
+end
+alt Rejected or failed
+    E -> E: Badge Change Failure (red)
+    E -> E: Note with the message on the order's chatter
+    E -> E: Notification to the order's followers
+note left of E
+<b>What the user sees:</b>
+    Badge: Change Failure
+    Note and notification: the Description, for example "Work order WH/MO/00057 does not exist in Kanoa"
+end note
+else Accepted
+    E -> E: Badge Change Success (green)
+end
+
+==Cancel Operations Schedule (cancel a released Manufacturing Order)==
+autonumber 300
+U -> E: Navigate to Manufacturing
+U -> E: Select Manufacturing Order
+U -> E: Cancel Manufacturing Order
+E -> S: Publish Cancel event
+note left of E
+<b>Contract 301:</b>
+    Odoo module (odoo_solace_bridge) to Solace REST messaging, after the save succeeds.
+    url = "http://solace.example.com:9000/Odoo/v1/Manufacturing/ProductionOrder/Cancel"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+      "workOrders": [
+        {
+          "id": "WH/MO/00057",
+          "odoo_id": 57,
+          "display_name": "WH/MO/00057",
+          "date_planned_start": "2026-01-01 08:00:00",
+          "date_planned_finished": "2026-01-01 16:00:00",
+          "product_qty": 10.0,
+          "bom_id": [
+            12,
+            "Widget"
+          ],
+          "state": "confirmed"
+        }
+      ]
+    }
+    Field notes:
+    BODID: new UUID for this event
+    id: Manufacturing Order name, odoo_id: Odoo record id
+    date_planned_start and date_planned_finished: UTC, as Odoo stores them
+    bom_id: [id, name]; the name is the material
+    Response: HTTP 200 when Solace accepts the message.
+end note
+S -> E: Return Response
+alt Solace unreachable, times out (5 s) or answers non-2xx
+    E -> E: Save is kept; the event is not sent
+    E -> E: Badge Cancel Failure, note on the order, notification to followers
+note left of E
+<b>Odoo message (chatter note and notification):</b>
+    Could not publish the Cancel event to Solace (the connection timed out). The Manufacturing Order was not sent to the MES.
+    The reason is one of: the connection timed out, the connection failed, or the HTTP error text.
+end note
+end
+S -> C: Deliver Cancel event (REST Delivery Point)
+note right of C
+<b>Contract 302:</b>
+    Solace RDP to Camunda inbound webhook (process %s, Odoo inbound adapter).
+    url = "http://camunda.example.com:8086/inbound/odoo-operationsschedule-cancel"
+    method = POST
+    body = the Contract 301 body, unchanged
+    Response: HTTP 200 once the process instance is created; the message then leaves the queue.
+    Any 4xx or 5xx: the RDP waits 3 s and delivers again, without limit.
+    Delivery is at least once.
+end note
+C -> C: Validate Odoo payload against the raw schema
+alt Schema invalid
+    C -> E: Notify Odoo: invalid payload
+note left of C
+<b>Contract 303:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result",
+          [
+            [
+              57
+            ],
+            "cancel_failure",
+            "Received an invalid Odoo payload: <schema errors, joined with \"; \">"
+          ]
+        ]
+      }
+    }
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+end note
+    E -> E: Badge Cancel Failure, note on the order, notification to followers
+end
+C -> C: Transform to B2MML Cancel (JSONata)
+C -> S: Publish B2MML Cancel
+note right of C
+<b>Contract 304:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Cancel"
+    method = POST
+    headers = Content-Type: application/json
+    body =
+    {
+      "CancelOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "CreationDateTime": "2026-01-01T08:00:00Z",
+          "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11"
+        },
+        "DataArea": {
+          "Cancel": {},
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              }
+            }
+          ]
+        }
+      }
+    }
+    A Cancel identifies the order and its hierarchy scope only.
+    Response: HTTP 200 when Solace accepts the message.
+    Retries: 3 attempts, 3 s apart.
+end note
+alt Solace unreachable after the last attempt
+    C -> E: Notify Odoo: Solace unavailable
+note left of C
+<b>Contract 305:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts (same call as Contract 303).
+    args = [[57], "cancel_failure", "Could not publish the B2MML Cancel message to Solace: <error text>"]
+end note
+    E -> E: Badge Cancel Failure, note on the order, notification to followers
+end
+S -> C: Deliver B2MML Cancel (REST Delivery Point)
+note right of C
+<b>Contract 306:</b>
+    Solace RDP to Camunda inbound webhook (process Cancel, Kanoa adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-cancel"
+    method = POST
+    body = the Contract 304 body, unchanged
+    Response and retry rules as Contract 302.
+end note
+C -> C: Validate B2MML Cancel against its schema
+alt Schema invalid
+    C -> C: Build a minimal rejected Confirm from the request's BODID and order IDs
+note right of C
+<b>Rejection description:</b>
+    the schema errors, joined with "; "
+    The Confirm is published as Contract 308 with @actionCode Rejected; the MES is not called.
+end note
+else Schema valid
+    C -> M: Cancel work order in Kanoa
+note left of C
+<b>Contract 307:</b>
+    Camunda to Kanoa (Ignition WebDev).
+    url = "http://kanoa.example.com:8088/system/webdev/_client_custom_mes/Odoo/CancelOperationsSchedule"
+    method = POST
+    headers = Content-Type: application/json
+    body = the Contract 304 body, unchanged
+    Kanoa: Sets the production order status to Cancelled.
+    Response 200:
+    {
+      "statusCode": 200,
+      "success": true,
+      "description": "Work order WH/MO/00057 cancelled successfully",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Response on a business error (HTTP status = statusCode):
+    {
+      "statusCode": 404,
+      "success": false,
+      "description": "Work order WH/MO/00057 does not exist in Kanoa",
+      "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+      "workOrderName": "WH/MO/00057"
+    }
+    Error responses (statusCode and description):
+    |= HTTP |= description |
+    | 400 | Invalid payload structure: <python error> |
+    | 404 | Work order WH/MO/00057 does not exist in Kanoa |
+    | 500 | Work order lookup failed: <python error> |
+    | 500 | Work order cancellation failed: <python error> |
+    A response with a JSON body and one of these status codes is a rejection and is not retried.
+    Anything else (no answer, timeout, 501 when the endpoint is disabled, a gateway error) is retried:
+    3 attempts, 5 s apart. After the last attempt the order is rejected with the description
+    Kanoa did not respond: <error text>
+    Examples of the error text: Not Implemented (endpoint disabled, about 10 s),
+    An error occurred while executing the request, or the connection was aborted (gateway stopped, about 12 s;
+    network down, about 1 minute).
+end note
+    M -> C: Return Response
+end
+C -> S: Publish B2MML Confirm
+note right of C
+<b>Contract 308:</b>
+    Camunda to Solace REST messaging.
+    url = "http://solace.example.com:9000/Odoo/v1/ASW/Southpark/Production/OperationsSchedule/Confirm"
+    method = POST
+    headers = Content-Type: application/json
+    body (accepted) =
+    {
+      "ConfirmOperationsSchedule": {
+        "@releaseID": "V0600",
+        "ApplicationArea": {
+          "BODID": "c2b7a9d4-52e1-4f0a-8a36-7e1d9b44f0aa",
+          "CreationDateTime": "2026-01-01T08:00:00Z"
+        },
+        "DataArea": {
+          "Confirm": {
+            "OriginalApplicationArea": {
+              "BODID": "6f0b1e0c-3f3a-4d0d-9f4e-0d9a5e8b7c11",
+              "CreationDateTime": "2026-01-01T08:00:00Z"
+            },
+            "ResponseCriteria": [
+              {
+                "ResponseExpression": {
+                  "@actionCode": "Accepted",
+                  "Description": "Work order WH/MO/00057 cancelled successfully"
+                }
+              }
+            ]
+          },
+          "OperationsSchedule": [
+            {
+              "ID": "WH/MO/00057",
+              "HierarchyScope": {
+                "EquipmentID": "ASW.Southpark.Production",
+                "EquipmentLevel": "Area"
+              }
+            }
+          ]
+        }
+      }
+    }
+    body (rejected): the same, with @actionCode Rejected and Description set to the MES description,
+    for example "Work order WH/MO/00057 does not exist in Kanoa".
+    ApplicationArea.BODID is the MES's BODID, or the request's BODID when the MES gave none.
+    OriginalApplicationArea carries the request's BODID and CreationDateTime so the receiver can correlate.
+    Retries: 3 attempts.
+end note
+S -> C: Deliver B2MML Confirm (REST Delivery Point)
+note right of C
+<b>Contract 309:</b>
+    Solace RDP to Camunda inbound webhook (process Confirm, Odoo outbound adapter).
+    url = "http://camunda.example.com:8086/inbound/b2mml-operationsschedule-confirm"
+    method = POST
+    body = the Contract 308 body, unchanged
+end note
+C -> C: Validate B2MML Confirm against its schema
+alt Schema invalid
+    C -> E: Notify Odoo of invalid Confirm
+note left of C
+<b>Contract 310:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    args = ["WH/MO/00057", "cancel_failure", "Received an invalid B2MML Confirm: <schema errors, joined with \"; \">"]
+    method = solace_sync_result_by_name
+end note
+else Schema valid
+    C -> E: Write sync result to Odoo
+note left of C
+<b>Contract 311:</b>
+    Camunda to Odoo, JSON-RPC, 3 attempts.
+    url = "http://odoo.example.com:8069/jsonrpc"
+    method = POST
+    body (accepted) =
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "method": "call",
+      "params": {
+        "service": "object",
+        "method": "execute_kw",
+        "args": [
+          "odoo",
+          2,
+          "admin",
+          "mrp.production",
+          "solace_sync_result_by_name",
+          [
+            "WH/MO/00057",
+            "cancel_success",
+            false
+          ]
+        ]
+      }
+    }
+    body (rejected): args = ["WH/MO/00057", "cancel_failure", "Work order WH/MO/00057 does not exist in Kanoa"]
+    The status comes from ResponseExpression.@actionCode; the message is its Description.
+    Response (HTTP 200 even when the call fails; read the body):
+    {
+      "jsonrpc": "2.0",
+      "id": "1",
+      "result": true
+    }
+    result is false when no order has that name.
+end note
+    E -> C: Return Response
+end
+alt Rejected or failed
+    E -> E: Badge Cancel Failure (red)
+    E -> E: Note with the message on the order's chatter
+    E -> E: Notification to the order's followers
+note left of E
+<b>What the user sees:</b>
+    Badge: Cancel Failure
+    Note and notification: the Description, for example "Work order WH/MO/00057 does not exist in Kanoa"
+end note
+else Accepted
+    E -> E: Badge Cancel Success (green)
+end
+
+@enduml
